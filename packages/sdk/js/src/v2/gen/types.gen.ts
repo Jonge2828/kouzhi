@@ -1026,6 +1026,14 @@ export type KeybindsConfig = {
    */
   messages_half_page_down?: string
   /**
+   * Scroll messages up by one line
+   */
+  messages_line_up?: string
+  /**
+   * Scroll messages down by one line
+   */
+  messages_line_down?: string
+  /**
    * Navigate to first message
    */
   messages_first?: string
