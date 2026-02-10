@@ -25,7 +25,7 @@ For at bruge OpenCode i din terminal skal du bruge:
    - [Ghostty](https://ghostty.org), Linux og macOS
    - [Kitty](https://sw.kovidgoyal.net/kitty/), Linux og macOS
 
-2. API nøgler til de LLM udbydere, du vil bruge.
+2. API-nøgler til de LLM udbydere, du vil bruge.
 
 ---
 
@@ -79,7 +79,7 @@ Du kan også installere det med følgende kommandoer:
   brew install anomalyco/tap/opencode
   ```
 
-  > Vi anbefaler at bruge OpenCode-hanen for at få de mest opdaterede udgivelser. Den officielle `brew install opencode`-formel vedligeholdes af Homebrew-teamet og opdateret sjældnere.
+  > Vi anbefaler at bruge OpenCode-tap for at få de mest opdaterede udgivelser. Den officielle `brew install opencode`-formel vedligeholdes af Homebrew-teamet og opdateret sjældnere.
 
 - **Brug af Paru på Arch Linux**
 
@@ -93,7 +93,7 @@ Du kan også installere det med følgende kommandoer:
 For at få den bedste oplevelse på Windows anbefaler vi at bruge [Windows Subsystem for Linux (WSL)](/docs/windows-wsl). Det giver bedre ydeevne og fuld kompatibilitet med OpenCodes funktioner.
 :::
 
-- **Brug af chokolade**
+- **Brug af Chocolatey**
 
   ```bash
   choco install opencode
@@ -131,7 +131,7 @@ Du kan også få fat i binæren fra [Releases](https://github.com/anomalyco/open
 
 ## Konfigurer
 
-Med OpenCode kan du bruge enhver LLM udbyder ved at konfigurere deres API nøgler.
+Med OpenCode kan du bruge enhver LLM udbyder ved at konfigurere deres API-nøgler.
 
 Hvis du er ny til at bruge LLM-udbydere, anbefaler vi at bruge [OpenCode Zen](/docs/zen).
 Det er en udvalgt liste over modeller, der er blevet testet og verificeret af OpenCode
@@ -145,7 +145,7 @@ holde.
 
 2. Log ind, tilføj dine faktureringsoplysninger, og kopier din API-nøgle.
 
-3. Indsæt din API nøgle.
+3. Indsæt din API-nøgle.
 
    ```txt
    ┌ API key
@@ -180,7 +180,7 @@ Derefter initialiseres OpenCode for projektet ved at køre følgende kommando.
 ```
 
 Dette får OpenCode til at analysere dit projekt og oprette en `AGENTS.md` fil i
-projektets stang.
+projektets rod.
 
 :::tip
 Du bør overgive dit projekter `AGENTS.md` fil til Git.
@@ -243,9 +243,9 @@ Du kan bede OpenCode om at tilføje nye funktioner til dit projekt. Selvom vi f�
    Du vil give OpenCode nok detaljer til at forstå, hvad du ønsker. Det hjælper
    at tale med det, som om du taler med en juniorudvikler på dit team.
 
-Drikkepenge
+:::tip
 Giv OpenCode masser af kontekst og eksempler for at hjælpe den med at forstå, hvad du
-mangel.
+ønsker.
 :::
 
 2. **Gentag om planen**
@@ -257,7 +257,7 @@ mangel.
    [Image #1] Take a look at this image and use it as a reference.
    ```
 
-Drikkepenge
+:::tip
 Træk og slip billeder i terminalen for at tilføje dem til prompten.
 :::
 
