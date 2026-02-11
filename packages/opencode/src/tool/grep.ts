@@ -40,7 +40,7 @@ export const GrepTool = Tool.define("grep", {
     const rgPath = await Ripgrep.filepath()
     const config = await Config.get()
     const args = ["-nH", "--hidden", "--no-messages", "--field-match-separator=|", "--regexp", params.pattern]
-    if (config.follow_symlinks) args.push("--follow")
+    if (config.experimental?.follow_symlinks) args.push("--follow")
     if (params.include) {
       args.push("--glob", params.include)
     }

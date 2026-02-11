@@ -1020,7 +1020,6 @@ export namespace Config {
         })
         .optional(),
       plugin: z.string().array().optional(),
-      follow_symlinks: z.boolean().optional().describe("Follow symbolic links when searching files (default: false)"),
       snapshot: z.boolean().optional(),
       share: z
         .enum(["manual", "auto", "disabled"])
@@ -1183,6 +1182,10 @@ export namespace Config {
             .positive()
             .optional()
             .describe("Timeout in milliseconds for model context protocol (MCP) requests"),
+          follow_symlinks: z
+            .boolean()
+            .optional()
+            .describe("Follow symbolic links when searching files (default: false)"),
         })
         .optional(),
     })
