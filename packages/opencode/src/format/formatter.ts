@@ -3,6 +3,7 @@ import { BunProc } from "../bun"
 import { Instance } from "../project/instance"
 import { Filesystem } from "../util/filesystem"
 import { Flag } from "@/flag/flag"
+import { DiffRange } from "./diff-range"
 
 export interface Info {
   name: string
@@ -10,6 +11,7 @@ export interface Info {
   environment?: Record<string, string>
   extensions: string[]
   enabled(): Promise<boolean>
+  buildRangeCommand?(file: string, ranges: DiffRange[]): string[]
 }
 
 export const gofmt: Info = {
@@ -72,6 +74,11 @@ export const prettier: Info = {
       if (json.devDependencies?.prettier) return true
     }
     return false
+  },
+  buildRangeCommand(file: string, ranges: DiffRange[]) {
+    if (!ranges.length) return [BunProc.which(), "x", "prettier", "--write", file]
+    const m = ranges.reduce((a, b) => DiffRange.merge(a, b))
+    return [BunProc.which(), "x", "prettier", "--write", `--range-start=${m.start}`, `--range-end=${m.end}`, file]
   },
 }
 
@@ -156,6 +163,19 @@ export const clang: Info = {
   async enabled() {
     const items = await Filesystem.findUp(".clang-format", Instance.directory, Instance.worktree)
     return items.length > 0
+  },
+  buildRangeCommand(file: string, ranges: DiffRange[]) {
+    const bytes = ranges
+      .map((r) => (r.byteStart != null && r.byteEnd != null ? { start: r.byteStart, end: r.byteEnd } : undefined))
+      .filter((b): b is { start: number; end: number } => b !== undefined)
+    if (bytes.length !== ranges.length) return ["clang-format", "-i", file]
+    const cmd = ["clang-format", "-i"]
+    for (const b of bytes) {
+      cmd.push(`--offset=${b.start}`)
+      cmd.push(`--length=${b.end - b.start}`)
+    }
+    cmd.push(file)
+    return cmd
   },
 }
 

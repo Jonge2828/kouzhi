@@ -16,6 +16,7 @@ import { FileTime } from "../file/time"
 import { Filesystem } from "../util/filesystem"
 import { Instance } from "../project/instance"
 import { Snapshot } from "@/snapshot"
+import { calculateRanges, DiffRange } from "../format/diff-range"
 import { assertExternalDirectory } from "./external-directory"
 
 const MAX_DIAGNOSTICS_PER_FILE = 20
@@ -61,9 +62,11 @@ export const EditTool = Tool.define("edit", {
             diff,
           },
         })
+        const ranges = calculateRanges(contentOld, params.newString)
         await Bun.write(filePath, params.newString)
         await Bus.publish(File.Event.Edited, {
           file: filePath,
+          ranges: ranges.map(DiffRange.toJSON),
         })
         await Bus.publish(FileWatcher.Event.Updated, {
           file: filePath,
@@ -94,9 +97,11 @@ export const EditTool = Tool.define("edit", {
         },
       })
 
+      const ranges = calculateRanges(contentOld, contentNew)
       await file.write(contentNew)
       await Bus.publish(File.Event.Edited, {
         file: filePath,
+        ranges: ranges.map(DiffRange.toJSON),
       })
       await Bus.publish(FileWatcher.Event.Updated, {
         file: filePath,
