@@ -13,6 +13,7 @@ import { DialogModel } from "./dialog-model"
 import { useKeyboard } from "@opentui/solid"
 import { Clipboard } from "@tui/util/clipboard"
 import { useToast } from "../ui/toast"
+import { Provider } from "@/provider/provider"
 
 const PROVIDER_PRIORITY: Record<string, number> = {
   opencode: 0,
@@ -40,6 +41,29 @@ export function createDialogProviderOptions() {
         }[provider.id],
         category: provider.id in PROVIDER_PRIORITY ? "Popular" : "Other",
         async onSelect() {
+          const connected = sync.data.provider_next.connected ?? []
+          const isConnected = connected.includes(provider.id)
+
+          if (isConnected) {
+            const action = await new Promise<string>((resolve) => {
+              dialog.replace(() => (
+                <DialogSelect
+                  title={provider.name}
+                  options={[
+                    { title: "Switch account", value: "switch" },
+                    { title: "Add another account", value: "add" },
+                  ]}
+                  onSelect={(opt) => resolve(opt.value)}
+                />
+              ))
+            })
+
+            if (action === "switch") {
+              await dialog.replace(() => <SwitchAccountDialog providerID={provider.id} providerName={provider.name} />)
+              return
+            }
+          }
+
           const methods = sync.data.provider_auth[provider.id] ?? [
             {
               type: "api",
@@ -90,6 +114,77 @@ export function createDialogProviderOptions() {
     )
   })
   return options
+}
+
+interface SwitchAccountDialogProps {
+  providerID: string
+  providerName: string
+}
+
+function SwitchAccountDialog(props: SwitchAccountDialogProps) {
+  const dialog = useDialog()
+  const sdk = useSDK()
+  const sync = useSync()
+  const toast = useToast()
+  const [accounts, setAccounts] = createSignal<
+    Array<{
+      id: string
+      type: string
+      disabled: boolean
+    }>
+  >([])
+  const [activeAccount, setActiveAccount] = createSignal<string | undefined>(undefined)
+
+  onMount(() => {
+    sdk.client.auth
+      .list()
+      .then((result) => {
+        const provider = result.data?.[props.providerID]
+        if (!provider) {
+          setAccounts([])
+          setActiveAccount(undefined)
+          return
+        }
+
+        setActiveAccount(provider.activeAccount)
+        setAccounts(
+          Object.entries(provider.accounts ?? {}).map(([id, info]) => ({
+            id,
+            type: info.type,
+            disabled: (info as { disabled?: boolean }).disabled === true,
+          })),
+        )
+      })
+      .catch(toast.error)
+  })
+
+  return (
+    <DialogSelect
+      title={`Switch ${props.providerName} account`}
+      options={accounts().map((account) => ({
+        title: account.id,
+        value: account.id,
+        description: account.id === activeAccount() ? "Active" : account.type,
+        footer: account.disabled ? "Disabled" : undefined,
+        disabled: account.disabled,
+      }))}
+      current={activeAccount()}
+      onSelect={(option) => {
+        sdk.client.auth
+          .use(
+            {
+              providerID: props.providerID,
+              account: option.value,
+            },
+            { throwOnError: true },
+          )
+          .then(() => sdk.client.instance.dispose())
+          .then(() => sync.bootstrap())
+          .then(() => dialog.clear())
+          .catch(toast.error)
+      }}
+    />
+  )
 }
 
 export function DialogProvider() {
