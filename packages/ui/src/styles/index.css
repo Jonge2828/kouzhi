@@ -53,4 +53,5 @@
 @import "../components/typewriter.css" layer(components);
 
 @import "./utilities.css" layer(utilities);
-@import "./animations.css" layer(utilities);
+<parameter name="new_string">@import "./animations.css" layer(utilities);
+@import "./no-padding-x.css" layer(utilities);
