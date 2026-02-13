@@ -5,10 +5,12 @@ import { List } from "@opencode-ai/ui/list"
 import type { ListRef } from "@opencode-ai/ui/list"
 import { getDirectory, getFilename } from "@opencode-ai/util/path"
 import fuzzysort from "fuzzysort"
-import { createMemo, createResource, createSignal } from "solid-js"
+import { createMemo, createResource, createSignal, Show } from "solid-js"
 import { useGlobalSDK } from "@/context/global-sdk"
 import { useGlobalSync } from "@/context/global-sync"
 import { useLanguage } from "@/context/language"
+import { DateTime } from "luxon"
+import type { Project } from "@opencode-ai/sdk/v2"
 
 interface DialogSelectDirectoryProps {
   title?: string
@@ -19,6 +21,54 @@ interface DialogSelectDirectoryProps {
 type Row = {
   absolute: string
   search: string
+}
+
+function formatProjectPath(worktree: string, homedir?: string) {
+  return homedir ? worktree.replace(homedir, "~") : worktree
+}
+
+function PathDisplay(props: { isRoot: boolean; isGlobal: boolean; path: string }) {
+  if (props.isRoot) {
+    return (
+      <>
+        <span class="text-text-strong whitespace-nowrap">{props.isGlobal ? "/" : "~"}</span>
+        {!props.isGlobal && <span class="text-text-weak whitespace-nowrap">/</span>}
+      </>
+    )
+  }
+
+  return (
+    <>
+      <span class="text-text-weak whitespace-nowrap overflow-hidden overflow-ellipsis truncate min-w-0">
+        {getDirectory(props.path)}
+      </span>
+      <span class="text-text-strong whitespace-nowrap">{getFilename(props.path)}</span>
+      <span class="text-text-weak whitespace-nowrap">/</span>
+    </>
+  )
+}
+
+function RecentProjectItem(props: { project: Project; onSelect: (worktree: string) => void; homedir?: string }) {
+  const path = formatProjectPath(props.project.worktree, props.homedir)
+  const isGlobal = props.project.id === "global"
+  const isRoot = path === "~" || isGlobal
+
+  return (
+    <button
+      onClick={() => props.onSelect(props.project.worktree)}
+      class="w-full text-left px-2 py-2 rounded-md hover:bg-background-hover transition-colors flex items-center justify-between gap-x-3"
+    >
+      <div class="flex items-center gap-x-3 grow min-w-0">
+        <FileIcon node={{ path: props.project.worktree, type: "directory" }} class="shrink-0 size-4" />
+        <div class="flex items-center text-14-regular min-w-0">
+          <PathDisplay isRoot={isRoot} isGlobal={isGlobal} path={path} />
+        </div>
+      </div>
+      <div class="text-14-regular text-text-weak whitespace-nowrap">
+        {DateTime.fromMillis(props.project.time.updated ?? props.project.time.created).toRelative()}
+      </div>
+    </button>
+  )
 }
 
 function cleanInput(value: string) {
@@ -241,6 +291,11 @@ export function DialogSelectDirectory(props: DialogSelectDirectoryProps) {
   const language = useLanguage()
 
   const [filter, setFilter] = createSignal("")
+  const recentProjects = createMemo(() =>
+    sync.data.project
+      .toSorted((a, b) => (b.time.updated ?? b.time.created) - (a.time.updated ?? a.time.created))
+      .slice(0, 5),
+  )
   let list: ListRef | undefined
 
   const missingBase = createMemo(() => !(sync.data.path.home || sync.data.path.directory))
@@ -278,62 +333,61 @@ export function DialogSelectDirectory(props: DialogSelectDirectoryProps) {
 
   return (
     <Dialog title={props.title ?? language.t("command.project.open")}>
-      <List
-        search={{ placeholder: language.t("dialog.directory.search.placeholder"), autofocus: true }}
-        emptyMessage={language.t("dialog.directory.empty")}
-        loadingMessage={language.t("common.loading")}
-        items={items}
-        key={(x) => x.absolute}
-        filterKeys={["search"]}
-        ref={(r) => (list = r)}
-        onFilter={(value) => setFilter(cleanInput(value))}
-        onKeyEvent={(e, item) => {
-          if (e.key !== "Tab") return
-          if (e.shiftKey) return
-          if (!item) return
+      <div class="flex flex-col">
+        <Show when={recentProjects().length > 0}>
+          <div class="px-3 pb-2 mb-2">
+            <div class="text-12-regular text-text-weak mb-2 ml-2">{language.t("home.recentProjects")}</div>
+            <div class="space-y-1">
+              {recentProjects().map((project) => (
+                <RecentProjectItem project={project} onSelect={resolve} homedir={sync.data.path.home} />
+              ))}
+            </div>
+          </div>
+        </Show>
+        <div class="flex-1 overflow-hidden">
+          <List
+            search={{ placeholder: language.t("dialog.directory.search.placeholder"), autofocus: true }}
+            emptyMessage={language.t("dialog.directory.empty")}
+            loadingMessage={language.t("common.loading")}
+            items={items}
+            key={(x) => x.absolute}
+            filterKeys={["search"]}
+            ref={(r) => (list = r)}
+            onFilter={(value) => setFilter(cleanInput(value))}
+            onKeyEvent={(e, item) => {
+              if (e.key !== "Tab") return
+              if (e.shiftKey) return
+              if (!item) return
 
-          e.preventDefault()
-          e.stopPropagation()
+              e.preventDefault()
+              e.stopPropagation()
 
-          const value = displayPath(item.absolute, filter(), home())
-          list?.setFilter(value.endsWith("/") ? value : value + "/")
-        }}
-        onSelect={(path) => {
-          if (!path) return
-          resolve(path.absolute)
-        }}
-      >
-        {(item) => {
-          const path = displayPath(item.absolute, filter(), home())
-          if (path === "~") {
-            return (
-              <div class="w-full flex items-center justify-between rounded-md">
-                <div class="flex items-center gap-x-3 grow min-w-0">
-                  <FileIcon node={{ path: item.absolute, type: "directory" }} class="shrink-0 size-4" />
-                  <div class="flex items-center text-14-regular min-w-0">
-                    <span class="text-text-strong whitespace-nowrap">~</span>
-                    <span class="text-text-weak whitespace-nowrap">/</span>
+              const value = displayPath(item.absolute, filter(), home())
+              list?.setFilter(value.endsWith("/") ? value : value + "/")
+            }}
+            onSelect={(path) => {
+              if (!path) return
+              resolve(path.absolute)
+            }}
+          >
+            {(item) => {
+              const path = displayPath(item.absolute, filter(), home())
+              const isRoot = path === "~" || path === "/"
+
+              return (
+                <div class="w-full flex items-center justify-between rounded-md">
+                  <div class="flex items-center gap-x-3 grow min-w-0">
+                    <FileIcon node={{ path: item.absolute, type: "directory" }} class="shrink-0 size-4" />
+                    <div class="flex items-center text-14-regular min-w-0">
+                      <PathDisplay isRoot={isRoot} isGlobal={path === "/"} path={path} />
+                    </div>
                   </div>
                 </div>
-              </div>
-            )
-          }
-          return (
-            <div class="w-full flex items-center justify-between rounded-md">
-              <div class="flex items-center gap-x-3 grow min-w-0">
-                <FileIcon node={{ path: item.absolute, type: "directory" }} class="shrink-0 size-4" />
-                <div class="flex items-center text-14-regular min-w-0">
-                  <span class="text-text-weak whitespace-nowrap overflow-hidden overflow-ellipsis truncate min-w-0">
-                    {getDirectory(path)}
-                  </span>
-                  <span class="text-text-strong whitespace-nowrap">{getFilename(path)}</span>
-                  <span class="text-text-weak whitespace-nowrap">/</span>
-                </div>
-              </div>
-            </div>
-          )
-        }}
-      </List>
+              )
+            }}
+          </List>
+        </div>
+      </div>
     </Dialog>
   )
 }
