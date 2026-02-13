@@ -32,6 +32,7 @@ import { useToast } from "../../ui/toast"
 import { useKV } from "../../context/kv"
 import { useTextareaKeybindings } from "../textarea-keybindings"
 import { DialogSkill } from "../dialog-skill"
+import { getConfiguredAgentVariant } from "@tui/context/model-variant"
 
 export type PromptProps = {
   sessionID?: string
@@ -161,7 +162,16 @@ export function Prompt(props: PromptProps) {
       if (msg.agent && isPrimaryAgent) {
         local.agent.set(msg.agent)
         if (msg.model) local.model.set(msg.model)
-        if (msg.variant) local.model.variant.set(msg.variant)
+        if (msg.variant) {
+          const info = local.agent.list().find((x) => x.name === msg.agent)
+          const provider = msg.model ? sync.data.provider.find((x) => x.id === msg.model.providerID) : undefined
+          const model = msg.model ? provider?.models[msg.model.modelID] : undefined
+          const configured = getConfiguredAgentVariant({
+            agent: { variant: info?.variant },
+            model: { variants: model?.variants },
+          })
+          if (msg.variant !== configured) local.model.variant.set(msg.variant)
+        }
       }
     }
   })
@@ -743,8 +753,8 @@ export function Prompt(props: PromptProps) {
   const showVariant = createMemo(() => {
     const variants = local.model.variant.list()
     if (variants.length === 0) return false
-    const current = local.model.variant.current()
-    return !!current
+    const effective = local.model.variant.effective()
+    return !!effective
   })
 
   const placeholderText = createMemo(() => {
@@ -1007,7 +1017,7 @@ export function Prompt(props: PromptProps) {
                   <Show when={showVariant()}>
                     <text fg={theme.textMuted}>·</text>
                     <text>
-                      <span style={{ fg: theme.warning, bold: true }}>{local.model.variant.current()}</span>
+                      <span style={{ fg: theme.warning, bold: true }}>{local.model.variant.effective()}</span>
                     </text>
                   </Show>
                 </box>

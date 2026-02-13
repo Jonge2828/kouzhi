@@ -2,23 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { cycleModelVariant, getConfiguredAgentVariant, resolveModelVariant } from "./model-variant"
 
 describe("model variant", () => {
-  test("resolves configured agent variant when model matches", () => {
-    const value = getConfiguredAgentVariant({
-      agent: {
-        model: { providerID: "openai", modelID: "gpt-5.2" },
-        variant: "xhigh",
-      },
-      model: {
-        providerID: "openai",
-        modelID: "gpt-5.2",
-        variants: { low: {}, high: {}, xhigh: {} },
-      },
-    })
-
-    expect(value).toBe("xhigh")
-  })
-
-  test("ignores configured variant when model does not match", () => {
+  test("resolves configured agent variant when model supports variant", () => {
     const value = getConfiguredAgentVariant({
       agent: {
         model: { providerID: "openai", modelID: "gpt-5.2" },
@@ -28,6 +12,22 @@ describe("model variant", () => {
         providerID: "anthropic",
         modelID: "claude-sonnet-4",
         variants: { low: {}, high: {}, xhigh: {} },
+      },
+    })
+
+    expect(value).toBe("xhigh")
+  })
+
+  test("ignores configured variant when model does not support it", () => {
+    const value = getConfiguredAgentVariant({
+      agent: {
+        model: { providerID: "openai", modelID: "gpt-5.2" },
+        variant: "xhigh",
+      },
+      model: {
+        providerID: "anthropic",
+        modelID: "claude-sonnet-4",
+        variants: { low: {}, high: {} },
       },
     })
 
