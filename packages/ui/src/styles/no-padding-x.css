@@ -1,0 +1,21 @@
+/* Remove horizontal padding in terminal/console when enabled */
+
+[data-no-terminal-padding-x="true"] {
+  /* Remove horizontal padding from terminal container */
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+/* Target specific terminal/console components */
+[data-no-terminal-padding-x="true"] .terminal-container,
+[data-no-terminal-padding-x="true"] .console-container,
+[data-no-terminal-padding-x="true"] .tui-container {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+/* Remove padding from terminal content area */
+[data-no-terminal-padding-x="true"] .terminal-content {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
