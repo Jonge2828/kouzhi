@@ -1188,6 +1188,10 @@ export namespace Config {
             .positive()
             .optional()
             .describe("Timeout in milliseconds for model context protocol (MCP) requests"),
+          follow_symlinks: z
+            .boolean()
+            .optional()
+            .describe("Follow symbolic links when searching files (default: false)"),
         })
         .optional(),
     })
